@@ -7,6 +7,7 @@
 #include <spawn.h>
 #include <ctype.h>
 #include <math.h>
+#include <strings.h>
 
 extern char **environ;
 
@@ -16,6 +17,7 @@ struct state_wlr {
 	double wheel_scale;
 	/* timestamp (ms) of the last sub-notch wheel delta, or 0 */
 	uint32_t smooth_ts;
+	enum { WHEEL_SMOOTH_AUTO, WHEEL_SMOOTH_ALWAYS, WHEEL_SMOOTH_NEVER } smooth_mode;
 	struct zwp_virtual_keyboard_v1 *keyboard;
 };
 
@@ -120,14 +122,25 @@ static void mouse_wheel(struct wlInput *input, signed short dx, signed short dy)
 	uint32_t ts = wlTS(input->wl_ctx);
 	bool smooth;
 
+	logDbg("Mouse wheel: dx %d, dy %d", dx, dy);
 	if (!dx && !dy)
 		return;
-	if ((dx % WHEEL_NOTCH) || (dy % WHEEL_NOTCH)) {
-		wlr->smooth_ts = ts ? ts : 1;
+	switch (wlr->smooth_mode) {
+	case WHEEL_SMOOTH_ALWAYS:
+		smooth = true;
+		break;
+	case WHEEL_SMOOTH_NEVER:
+		smooth = false;
+		break;
+	default:
+		if ((dx % WHEEL_NOTCH) || (dy % WHEEL_NOTCH)) {
+			wlr->smooth_ts = ts ? ts : 1;
+		}
+		smooth = wlr->smooth_ts && (ts - wlr->smooth_ts) < WHEEL_SMOOTH_HOLD_MS;
+		if (!smooth)
+			wlr->smooth_ts = 0;
+		break;
 	}
-	smooth = wlr->smooth_ts && (ts - wlr->smooth_ts) < WHEEL_SMOOTH_HOLD_MS;
-	if (!smooth)
-		wlr->smooth_ts = 0;
 
 	zwlr_virtual_pointer_v1_axis_source(wlr->pointer, smooth ?
 			WL_POINTER_AXIS_SOURCE_CONTINUOUS : WL_POINTER_AXIS_SOURCE_WHEEL);
@@ -140,6 +153,7 @@ static void mouse_wheel(struct wlInput *input, signed short dx, signed short dy)
 bool wlInputInitWlr(struct wlContext *ctx)
 {
 	int wheel_mult_default;
+	char *smooth_str;
 	struct state_wlr *wlr;
 	if (!(ctx->pointer_manager && ctx->keyboard_manager)) {
 		return false;
@@ -163,6 +177,18 @@ bool wlInputInitWlr(struct wlContext *ctx)
 	}
 	logDbg("Using wheel_scale value of %f", wlr->wheel_scale);
 	wlr->smooth_ts = 0;
+	smooth_str = configTryString("wlr/wheel_smooth", "auto");
+	if (!strcasecmp(smooth_str, "always")) {
+		wlr->smooth_mode = WHEEL_SMOOTH_ALWAYS;
+	} else if (!strcasecmp(smooth_str, "never")) {
+		wlr->smooth_mode = WHEEL_SMOOTH_NEVER;
+	} else {
+		if (strcasecmp(smooth_str, "auto"))
+			logWarn("Invalid wlr/wheel_smooth '%s', using auto", smooth_str);
+		wlr->smooth_mode = WHEEL_SMOOTH_AUTO;
+	}
+	logDbg("Using wheel_smooth mode %s", smooth_str);
+	free(smooth_str);
 	ctx->input = (struct wlInput) {
 		.state = wlr,
 		.wl_ctx = ctx,

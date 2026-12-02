@@ -345,6 +345,13 @@ trackpad, are sent as continuous scrolling proportional to the delta
 amounts. Once a sub-notch delta is seen, continuous mode is kept for one
 second so a fast swipe does not jump by whole notches.
 
+`wlr/wheel_smooth` selects the mode: `auto` (the default, described above),
+`always` (every wheel event is sent as continuous scrolling with no discrete
+step, useful when the server only ever sends multiples of `120`, such as the
+macOS Deskflow server for trackpad scrolling) or `never` (always discrete
+steps, one per `120`). Each received wheel delta is logged at the `debug` log
+level.
+
 `wlr/wheel_scale` (a floating point value, default `1.0`) multiplies the
 scroll distance for both kinds of events. A negative `wlr/wheel_mult` also
 inverts continuous scrolling.
