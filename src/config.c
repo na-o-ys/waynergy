@@ -328,6 +328,23 @@ long configTryLong(char *name, long def)
 	return def;
 }
 
+double configTryDouble(char *name, double def)
+{
+	char *s, *end;
+	double out;
+
+	if ((s = configReadFile(name))) {
+		errno = 0;
+		out = strtod(s, &end);
+		if (!errno && end != s) {
+			free(s);
+			return out;
+		}
+		free(s);
+	}
+	return def;
+}
+
 bool configTryBool(char *name, bool def)
 {
 	char *s;

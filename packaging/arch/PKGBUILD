@@ -1,0 +1,37 @@
+# Maintainer: na-o-ys
+# Fork of waynergy with proportional (smooth) scrolling for the wlr backend.
+pkgname=waynergy-smooth
+_pkgname=waynergy
+pkgver=0.0.17
+pkgrel=1
+pkgdesc="Synergy/Deskflow client for Wayland compositors (fork with smooth scrolling)"
+arch=('x86_64')
+url="https://github.com/na-o-ys/waynergy"
+license=('MIT')
+depends=('wayland' 'libxkbcommon' 'libretls')
+makedepends=('git' 'meson' 'ninja')
+optdepends=('wl-clipboard: Clipboard synchronization support')
+provides=("${_pkgname}=${pkgver}")
+conflicts=("${_pkgname}")
+# Override the branch with e.g. `_branch=smooth-scroll makepkg -si`.
+: "${_branch:=master}"
+source=("${_pkgname}::git+https://github.com/na-o-ys/waynergy.git#branch=${_branch}")
+sha256sums=('SKIP')
+
+pkgver() {
+	cd "${_pkgname}"
+	printf "%s.r%s.g%s" \
+		"$(sed -n "s/^[[:space:]]*version[[:space:]]*:[[:space:]]*'\(.*\)',/\1/p" meson.build)" \
+		"$(git rev-list --count HEAD)" \
+		"$(git rev-parse --short=7 HEAD)"
+}
+
+build() {
+	arch-meson "${_pkgname}" build
+	meson compile -C build
+}
+
+package() {
+	meson install -C build --destdir "${pkgdir}"
+	install -Dm644 "${_pkgname}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
