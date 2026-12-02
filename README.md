@@ -335,6 +335,27 @@ parameter is now a multiple of `120` rather than `1`. For sway or wayfire
 users on Linux this is automatically detected and worked around; otherwise,
 the `wlr/wheel_mult` configuration option may be used. 
 
+#### Smooth scrolling (wlroots backend)
+
+The server sends wheel deltas where one notch is `120`. Deltas that are a
+multiple of `120` (ordinary mouse wheels) are sent as discrete wheel steps of
+15 pixels each, as before. Smaller deltas, such as those from a macOS
+trackpad, are sent as continuous scrolling proportional to the delta
+(`delta / 120 * 15` pixels), so slow and fast swipes scroll different
+amounts. Once a sub-notch delta is seen, continuous mode is kept for one
+second so a fast swipe does not jump by whole notches.
+
+`wlr/wheel_smooth` selects the mode: `auto` (the default, described above),
+`always` (every wheel event is sent as continuous scrolling with no discrete
+step, useful when the server only ever sends multiples of `120`, such as the
+macOS Deskflow server for trackpad scrolling) or `never` (always discrete
+steps, one per `120`). Each received wheel delta is logged at the `debug` log
+level.
+
+`wlr/wheel_scale` (a floating point value, default `1.0`) multiplies the
+scroll distance for both kinds of events. A negative `wlr/wheel_mult` also
+inverts continuous scrolling.
+
 ## Acknowledgements
 I would like to thank
 * [uSynergy](https://github.com/symless/synergy-micro-client) for the protocol library

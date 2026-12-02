@@ -169,6 +169,7 @@ int main(int argc, char **argv)
 	char hostname[_POSIX_HOST_NAME_MAX] = {0};
 	char *log_path = NULL;
 	enum logLevel log_level;
+	char *log_level_str;
 	bool man_geom = false;
 	bool use_clipboard = true;
 	bool enable_crypto = false;
@@ -200,7 +201,16 @@ int main(int argc, char **argv)
 	synContext.m_clientWidth = configTryLong("width", 0);
 	synContext.m_clientHeight = configTryLong("height", 0);
 	log_path = configTryString("log/path", NULL);
-	log_level = configTryLong("log/level", LOG_WARN);
+	/* accept level names (none..debugsyn) as well as numbers */
+	if ((log_level_str = configTryString("log/level", NULL))) {
+		if ((log_level = logLevelFromString(log_level_str)) == LOG__INVALID) {
+			fprintf(stderr, "Invalid log/level '%s', using warn\n", log_level_str);
+			log_level = LOG_WARN;
+		}
+		free(log_level_str);
+	} else {
+		log_level = LOG_WARN;
+	}
 	sopt_usage_set(optspec, argv[0], "Synergy client for wayland compositors");
 	while ((opt = sopt_getopt_s(argc, argv, optspec, NULL, NULL, &soptarg)) != -1) {
 		switch (opt) {

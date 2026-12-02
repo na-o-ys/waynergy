@@ -29,6 +29,8 @@ extern char *configTryStringFull(char *name, char *def);
 /* read a string, *trimmed* of the newline */
 extern char *configTryString(char *name, char *def);
 extern long configTryLong(char *name, long def);
+/* read a floating point value */
+extern double configTryDouble(char *name, double def);
 /* read a bool */
 extern bool configTryBool(char *name, bool def);
 /* Write a string to a config file */
